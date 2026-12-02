@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { readUtm, track } from './UtmCapture';
+import { readUtm, track, trackCustom } from './UtmCapture';
 import { COVERAGE, HOME_SIZES, STORIES, OWNER, TIMING, HOA, SITE, NEXT_STEPS } from '@/config/site';
 import { inServiceArea, perimeterFromHomeSize, coverageFeet, priceRange, money } from '@/lib/estimate';
 
@@ -45,7 +45,7 @@ export default function Estimator({ startZip = '', demo = false }: { startZip?: 
   const session = useRef(uid());
   const topRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => { leadId.current = uid(); track('ViewContent', { content_name: 'estimator' }); }, []);
+  useEffect(() => { leadId.current = uid(); track('ViewContent', { content_name: 'estimator' }); if (z0.length === 5) trackCustom('ZipEntered'); }, []);
 
   // ── address search (debounced) ──
   useEffect(() => {
@@ -69,6 +69,11 @@ export default function Estimator({ startZip = '', demo = false }: { startZip?: 
   const totalFeet = live ? roof?.totalFeet ?? 0 : size !== null ? perimeterFromHomeSize(size, stories) : 0;
   const feet = cover !== null && totalFeet ? coverageFeet(totalFeet, cover) : 0;
   const range = stories !== null ? priceRange(feet, stories) : null;
+  // On the price screen, people can flip between coverage options to compare ballparks.
+  const [viewCover, setViewCover] = useState<number | null>(null);
+  const shownCover = viewCover ?? cover;
+  const shownFeet = shownCover !== null && totalFeet ? coverageFeet(totalFeet, shownCover) : 0;
+  const shownRange = stories !== null ? priceRange(shownFeet, stories) : null;
 
   const ok: Record<number, boolean> = {
     1: zipDone,
@@ -96,7 +101,11 @@ export default function Estimator({ startZip = '', demo = false }: { startZip?: 
   }
 
   function pickNext(label: string) {
+    if (nextStep) return; // the first answer is final
     setNextStep(label);
+    // Tell Meta which leads are ready to buy, so ads can optimize for them.
+    if (label === NEXT_STEPS[0].label) track('Schedule', range ? { value: range.low, currency: 'USD' } : undefined);
+    else if (label === NEXT_STEPS[1].label) track('Contact');
     save({ next_step: label }).catch(() => {});
   }
 
@@ -119,6 +128,7 @@ export default function Estimator({ startZip = '', demo = false }: { startZip?: 
       }
       setSaving(false);
     }
+    if (step === 1) trackCustom('ZipEntered');
     setTouched(false);
     setStep(step + 1);
     scrollTop();
@@ -166,8 +176,8 @@ export default function Estimator({ startZip = '', demo = false }: { startZip?: 
 
   const storyLabel = stories !== null ? STORIES[stories] : '';
   const summary = live
-    ? `About ${feet} ft of roofline · ${cover !== null ? COVERAGE[cover].label : ''} · ${storyLabel}`
-    : `About ${feet} ft, estimated from your home’s size · ${cover !== null ? COVERAGE[cover].label : ''} · ${storyLabel}`;
+    ? `About ${shownFeet} ft of roofline · ${shownCover !== null ? COVERAGE[shownCover].label : ''} · ${storyLabel}`
+    : `About ${shownFeet} ft, estimated from your home’s size · ${shownCover !== null ? COVERAGE[shownCover].label : ''} · ${storyLabel}`;
 
   const showErr = (cond: boolean) => touched && cond;
 
@@ -341,9 +351,22 @@ export default function Estimator({ startZip = '', demo = false }: { startZip?: 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               <div style={{ fontSize: 12, fontWeight: 500, letterSpacing: '0.3em', color: '#5E6A6E' }}>YOUR BALLPARK PRICE</div>
               <div data-testid="price" style={{ fontFamily: "'Cormorant Garamond', serif", fontWeight: 400, fontSize: 'clamp(2.6rem, 8vw, 3.6rem)', lineHeight: 1 }}>
-                {range ? `${money(range.low)} – ${money(range.high)}` : '—'}
+                {shownRange ? `${money(shownRange.low)} – ${money(shownRange.high)}` : '—'}
               </div>
               <div style={{ fontSize: 15, color: '#3A4549' }}>{summary}</div>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <div style={{ fontSize: 15, fontWeight: 500 }}>See the ballpark for other options</div>
+              <div role="group" aria-label="Compare coverage options" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 8 }}>
+                {COVERAGE.map((c, i) => (
+                  <button key={c.key} type="button" className="opt" aria-pressed={shownCover === i} onClick={() => { setViewCover(i); if (i !== cover) save({ compared_view: c.label }).catch(() => {}); }}
+                    style={{ minHeight: 48, fontSize: 15, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+                    {shownCover === i && <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>}
+                    {c.label}
+                  </button>
+                ))}
+              </div>
             </div>
 
             <div style={{ background: '#F6F3EC', border: '1px solid #E2DBCC', borderRadius: 14, padding: '16px 18px', display: 'flex', gap: 12, alignItems: 'flex-start' }}>
@@ -353,27 +376,44 @@ export default function Estimator({ startZip = '', demo = false }: { startZip?: 
               </div>
             </div>
 
-            {!inArea && (
-              <div style={{ fontSize: 14, lineHeight: 1.55, color: '#3A4549' }}>Your ZIP ({zip}) may be outside our usual service area. We&apos;ll confirm when we call.</div>
+            {SITE.financingUrl && (
+              <div style={{ background: '#FFFFFF', border: '1px solid #E2DBCC', borderRadius: 14, padding: '18px 18px', display: 'flex', flexDirection: 'column', gap: 12 }}>
+                <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1C2326" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0, marginTop: 1 }}><rect x="3" y="6" width="18" height="12" rx="2" /><path d="M3 10h18" /><path d="M7 15h3" /></svg>
+                  <div style={{ fontSize: 14, fontWeight: 300, lineHeight: 1.55 }}>
+                    <span style={{ fontWeight: 500 }}>Financing available.</span> Spread the cost of your lights over time. Applying takes just a few minutes.
+                  </div>
+                </div>
+                <a href={SITE.financingUrl} target="_blank" rel="noopener noreferrer"
+                  onClick={() => { trackCustom('FinancingClick'); save({ financing_click: true }).catch(() => {}); }}
+                  style={{ alignSelf: 'flex-start', padding: '12px 22px', borderRadius: 999, background: '#1C2326', color: '#F6F3EC', fontSize: 15, fontWeight: 500, textDecoration: 'none' }}>
+                  Apply for financing
+                </a>
+              </div>
             )}
 
-            {!nextStep ? (
-              <fieldset style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                <legend style={{ fontSize: 17, fontWeight: 500, marginBottom: 10 }}>What would you like to do next?</legend>
-                {NEXT_STEPS.map((n, i) => (
-                  <button key={n.label} type="button" onClick={() => pickNext(n.label)} className={i === 0 ? 'btn-primary' : 'opt'}
-                    style={{ minHeight: 52, fontSize: 16, justifyContent: 'center', width: '100%' }}>{n.label}</button>
-                ))}
-              </fieldset>
-            ) : (
+            {!inArea && (
+              <div style={{ fontSize: 14, lineHeight: 1.55, color: '#3A4549' }}>Your ZIP ({zip}) may be outside our usual service area. We&apos;ll confirm when we text you.</div>
+            )}
+
+            <fieldset style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <legend style={{ fontSize: 17, fontWeight: 500, marginBottom: 10 }}>How would you like to continue?</legend>
+              {NEXT_STEPS.map((n) => (
+                <button key={n.label} type="button" onClick={() => pickNext(n.label)} className="opt" aria-pressed={nextStep === n.label} disabled={!!nextStep}
+                  style={{ minHeight: 52, fontSize: 16, width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, cursor: nextStep ? 'default' : 'pointer', opacity: nextStep && nextStep !== n.label ? 0.45 : 1 }}>
+                  {nextStep === n.label && <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>}
+                  {n.label}
+                </button>
+              ))}
+            </fieldset>
+
+            {nextStep && (
               <div role="status" style={{ background: '#141A1D', color: '#F3EEE4', borderRadius: 14, padding: 20, display: 'flex', alignItems: 'center', gap: 14 }}>
                 <div aria-hidden="true" style={{ width: 52, height: 52, borderRadius: '50%', background: '#2A3438', border: '1.5px solid #C9A66B', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                   <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#E6D2A6" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="4" /><path d="M4 21 C4 16.5 7.5 14 12 14 C16.5 14 20 16.5 20 21" /></svg>
                 </div>
                 <div style={{ fontSize: 16, lineHeight: 1.5 }}>
-                  {nextStep === NEXT_STEPS[2].label
-                    ? NEXT_STEPS[2].reply
-                    : <><b style={{ fontWeight: 500 }}>{SITE.specialistName}</b> will text you at <b style={{ fontWeight: 500 }}>{phoneShown}</b> shortly {NEXT_STEPS.find((n) => n.label === nextStep)?.reply}</>}
+                  <b style={{ fontWeight: 500 }}>{SITE.specialistName}</b> will text you at <b style={{ fontWeight: 500 }}>{phoneShown}</b> shortly {NEXT_STEPS.find((n) => n.label === nextStep)?.reply}
                 </div>
               </div>
             )}

@@ -11,6 +11,7 @@ import '@fontsource/jost/500.css';
 import './globals.css';
 import UtmCapture from '@/components/UtmCapture';
 import { Analytics } from '@vercel/analytics/next';
+import { SpeedInsights } from '@vercel/speed-insights/next';
 import { SITE } from '@/config/site';
 
 export const metadata: Metadata = {
@@ -31,6 +32,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {children}
         <UtmCapture />
         <Analytics />
+        <SpeedInsights />
         {PIXEL && (
           <Script id="meta-pixel" strategy="afterInteractive">{`
 !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?

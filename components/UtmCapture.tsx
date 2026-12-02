@@ -29,3 +29,11 @@ export function track(event: string, data?: Record<string, unknown>) {
     w.fbq?.('track', event, data);
   } catch {}
 }
+
+/** Custom events (show up by name in Meta Events Manager). */
+export function trackCustom(event: string, data?: Record<string, unknown>) {
+  try {
+    const w = window as unknown as { fbq?: (...a: unknown[]) => void };
+    w.fbq?.('trackCustom', event, data);
+  } catch {}
+}

@@ -104,7 +104,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Re
                 <td><b>{l.first_name}</b><br /><a href={`tel:${l.phone.replace(/\D/g, '')}`}>{l.phone}</a><br /><a href={`mailto:${l.email}`}>{l.email}</a>{l.callback && <><br />Call: {l.callback}</>}</td>
                 <td>{l.address || '—'}<br />ZIP {l.zip}{!l.in_area && ' (outside area)'}<br />{l.roofline_ft ? `~${l.roofline_ft} ft · ${l.coverage}` : ''}{l.home_found === false ? ' · size estimate' : ''}{l.home_size ? <><br />{l.home_size}</> : ''}</td>
                 <td style={{ whiteSpace: 'nowrap' }}>{l.price_low ? `${money(l.price_low)}–${money(l.price_high!)}` : '—'}</td>
-                <td>{l.next_step && <><b style={{ fontWeight: 500, color: l.next_step.startsWith('Book') ? '#2F6B3A' : '#1C2326' }}>{l.next_step}</b><br /></>}{[l.stories, l.owner && `Owner: ${l.owner}`, l.timing, l.hoa && `HOA: ${l.hoa}`].filter(Boolean).join(' · ')}</td>
+                <td>{l.next_step && <><b style={{ fontWeight: 500, color: l.next_step.startsWith('Book') ? '#2F6B3A' : '#1C2326' }}>{l.next_step}</b><br /></>}{[l.stories, l.owner && `Owner: ${l.owner}`, l.timing, l.hoa && `HOA: ${l.hoa}`].filter(Boolean).join(' · ')}{!!l.compared?.length && <><br /><span style={{ color: '#9B6B1F' }}>Also looked at: {l.compared.join('; ')}</span></>}{l.financing_click && <><br /><b style={{ fontWeight: 500, color: '#2F6B3A' }}>Clicked financing</b></>}</td>
                 <td>
                   <b style={{ fontWeight: 500 }}>{l.utm.utm_source || (l.utm.fbclid ? 'facebook' : 'direct')}</b>
                   {l.utm.utm_content && <><br />Ad: <b style={{ fontWeight: 500 }}>{l.utm.utm_content}</b></>}
@@ -112,7 +112,7 @@ export default async function Admin({ searchParams }: { searchParams: Promise<Re
                   {l.utm.utm_campaign && <><br /><span style={{ color: '#7A8487' }}>Campaign: {l.utm.utm_campaign}</span></>}
                 </td>
                 <td>
-                  <form action={updateLead} style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 220 }}>
+                  <form key={`${l.id}-${l.updated_at}-${l.status}`} action={updateLead} style={{ display: 'flex', flexDirection: 'column', gap: 6, minWidth: 220 }}>
                     <input type="hidden" name="id" value={l.id} />
                     <select name="status" defaultValue={l.status}>{LEAD_STATUSES.map((s) => <option key={s}>{s}</option>)}</select>
                     <input name="tags" placeholder="tags, comma separated" defaultValue={l.tags.filter((t) => !t.startsWith('auto:')).join(', ')} />
