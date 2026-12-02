@@ -62,7 +62,8 @@ async function send(to: string[], subject: string, html: string, replyTo?: strin
     console.log(`[email skipped: not configured] ${subject}`);
     return false;
   }
-  const from = process.env.ALERT_FROM_EMAIL || 'Light Up Texas <onboarding@resend.dev>';
+  // Sent from your verified domain in Resend. (onboarding@resend.dev can only email the Resend account owner.)
+  const from = 'Light Up Texas <leads@lightuptexasinstalls.com>';
   try {
     const r = await fetch('https://api.resend.com/emails', {
       method: 'POST',
@@ -77,7 +78,9 @@ async function send(to: string[], subject: string, html: string, replyTo?: strin
   }
 }
 
-const alertRecipients = () => (process.env.LEAD_ALERT_EMAILS || '').split(',').map((s) => s.trim()).filter(Boolean);
+// Where lead alerts go. Add more addresses inside the brackets, e.g. ['a@x.com', 'b@x.com'].
+const LEAD_ALERT_TO = ['lights@lightuptexasinstalls.com'];
+const alertRecipients = () => LEAD_ALERT_TO;
 const priceText = (l: Lead) => (l.price_low && l.price_high ? `${money(l.price_low)} – ${money(l.price_high)}` : '');
 
 /** Internal alert to the team. */
@@ -96,7 +99,7 @@ export async function sendLeadAlert(lead: Lead, kind: 'new' | 'complete' | 'call
   const intro =
     kind === 'new' ? 'They&rsquo;re on the site right now. Calling in the next few minutes is your best shot.' :
     kind === 'complete' ? 'They finished the estimator and saw their ballpark price.' :
-    kind === 'next' ? (lead.next_step === 'Just looking for now' ? 'They saw their price and are just looking for now. Follow up gently later.' : 'They saw their price and want to hear from you. Text them now.') :
+    kind === 'next' ? (lead.next_step === 'Just looking for now' ? 'They saw their price and said they\u2019re just looking for now. Text them anyway, they were told to expect it.' : 'They saw their price and want to hear from you. Text them now.') :
     'They can&rsquo;t talk now and chose a time for you to call.';
   const phoneDigits = lead.phone.replace(/\D/g, '');
   const body = `
