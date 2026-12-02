@@ -17,7 +17,7 @@ export default function Home() {
             <div style={{flex: '0 1 760px', minWidth: '0', display: 'flex', flexDirection: 'column', gap: '22px'}}>
               
               <h1 style={{margin: '0', fontFamily: "'Cormorant Garamond', serif", fontWeight: '300', fontSize: 'clamp(2.6rem, 5vw, 4.25rem)', lineHeight: 1.04}}><span style={{display: 'block'}}>Your home, beautifully lit.</span><span style={{display: 'block', fontStyle: 'italic', color: 'rgb(230, 210, 166)'}}>Every night of the year.</span></h1>
-              <p style={{margin: '0', maxWidth: '480px', fontSize: '18px', fontWeight: '300', lineHeight: 1.6, color: '#DDE1E2'}}>Lighting that hides under your eaves by day and glows any color of your choice by night, all controlled from your phone.</p>
+              <p style={{margin: '0', maxWidth: '480px', fontSize: '18px', fontWeight: '300', lineHeight: 1.6, color: '#DDE1E2'}}>Permanent roofline lighting, color matched to your home. Hidden by day, any color you choose by night, all controlled from your phone.</p>
               <form action="/estimate" method="get" style={{background: '#F6F3EC', color: '#1C2326', borderRadius: '18px', padding: '18px', display: 'flex', flexDirection: 'column', gap: '12px', maxWidth: '460px', boxShadow: '0 18px 50px rgba(0, 0, 0, 0.35)'}}>
                 <label htmlFor="hero-zip" style={{fontSize: '15px', fontWeight: '500'}}>Receive an estimate in &lt;2 minutes</label>
                 <div style={{display: 'flex', flexWrap: 'wrap', gap: '10px'}}>
@@ -26,6 +26,12 @@ export default function Home() {
                 </div>
                 <div style={{fontSize: '13px', color: '#4A5559'}}>Free · No Obligation&nbsp;</div>
               </form>
+              {SITE.financingUrl && (
+                <div style={{alignSelf: 'flex-start', display: 'inline-flex', alignItems: 'center', gap: '10px', fontSize: '16px', color: '#F3EEE4'}}>
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#E6D2A6" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2" /><path d="M3 10h18" /><path d="M7 15h3" /></svg>
+                  <span style={{fontWeight: 500}}>Financing Available</span>
+                </div>
+              )}
             </div>
           </div>
         </section>
@@ -44,6 +50,10 @@ export default function Home() {
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1C2326" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 21 C12 21 5 14.5 5 9.5 A7 7 0 0 1 19 9.5 C19 14.5 12 21 12 21 Z" /><circle cx="12" cy="9.5" r="2.5" /></svg>
               <span>Locally owned in Abilene, Texas</span>
             </div>
+            <a href={SITE.financingUrl} target="_blank" rel="noopener noreferrer" style={{display: 'flex', alignItems: 'center', gap: '10px', fontSize: '15px', color: 'inherit', textDecoration: 'none'}}>
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1C2326" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2" /><path d="M3 10h18" /><path d="M7 15h3" /></svg>
+              <span>Financing Available</span>
+            </a>
           </div>
         </section>
       
